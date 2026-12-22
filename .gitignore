@@ -7,9 +7,3 @@ node_modules/
 dist/
 backend/storage/*
 !backend/storage/.gitkeep
-
-# Local source documents and generated data
-backend/data/*.pdf
-backend/storage/
-.env*
-!.env.example

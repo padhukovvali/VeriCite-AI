@@ -49,3 +49,10 @@ Answers consist of excerpts selected by the language model and checked against r
 The attendance simulator compares a source extracted general threshold only. Exceptions require reading the cited rule. The benchmark reports citation metadata checks and latency. Retrieval relevance needs human labels before precision or recall can be reported.
 
 See `docs/setup.md`, `docs/architecture.md` and `docs/evaluation.md` for details.
+
+
+## Vercel backend connection
+
+The Vercel project serves the React frontend and proxies `/api/*` requests. It requires a separately hosted FastAPI service. In Vercel Project Settings → Environment Variables, set `VERICITE_BACKEND_URL` to the public HTTPS base URL of that service, with no trailing slash, then redeploy. Without this value the page will show a backend connection setup message. A FastAPI process on your laptop cannot serve a public Vercel deployment.
+
+The backend service must have persistent storage mounted for its PDF and Chroma index. Set `PDF_PATH` and `STORAGE_PATH` to paths on that persistent disk. Upload the official source through Source Library and build the index there. Keep LLM credentials in the backend environment.

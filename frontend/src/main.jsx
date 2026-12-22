@@ -35,7 +35,7 @@ function App() {
   const refresh=async()=>{try{
     const [h,d,s]=await Promise.all([api('/health'),api('/document/info'),api('/dashboard')])
     setHealth(h);setInfo(d);setStats(s);setError('')
-  }catch(e){setError('Backend unavailable. Start the FastAPI server to connect.')}}
+  }catch(e){setError(e.message || 'Backend unavailable. Connect the VeriCite API to continue.')}}
   useEffect(()=>{refresh()},[])
   useEffect(()=>{
     if (health?.index_ready) return
@@ -69,7 +69,8 @@ function App() {
         <div className="header-actions"><span className="header-tag"><BookOpen size={15}/> KLH · Y25</span>
           <button className="refresh-button" aria-label="Refresh workspace status" onClick={refresh}><RefreshCw size={17}/></button></div>
       </header>
-      <main className="dashboard-content">{error && <div className="error">{error}</div>}
+      <main className="dashboard-content">{error && <div className="error api-error" role="alert"><strong>Backend connection unavailable</strong><span>{error}</span>
+          <button className="text-link" onClick={()=>navigate('Source Library')}>Open source and backend setup</button></div>}
         {stats?.source_warning && <div className="source-warning">{stats.source_warning} <button className="text-link" onClick={()=>navigate('Source Library')}>Manage source</button></div>}
         {page==='Overview' && <Overview health={health} info={info} stats={stats} recent={recent} ask={ask} navigate={navigate}/>}
         {page==='Chat' && <Chat key={draftKey} info={info} initialEvidence={initialEvidence} initialQuestion={draft} onAsk={record}/>}
