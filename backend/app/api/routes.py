@@ -15,6 +15,7 @@ from app.query.simulator import attendance
 router = APIRouter(prefix="/api")
 log = logging.getLogger(__name__)
 ingest_lock = Lock()
+ingest_state = {"state": "idle", "error": None, "result": None}
 benchmark_lock = Lock()
 benchmark_state = {"state": "idle", "error": None}
 
@@ -84,12 +85,26 @@ def chat(request: ChatRequest):
 def ingest_document():
     if not ingest_lock.acquire(blocking=False):
         raise HTTPException(409, "An ingestion is already running.")
-    try:
-        return ingest()
-    except Exception as exc:
-        raise failure(exc)
-    finally:
-        ingest_lock.release()
+
+    def worker():
+        ingest_state.update(state="running", error=None, result=None)
+        try:
+            result = ingest()
+            ingest_state.update(state="complete", error=None, result=result)
+        except Exception as exc:
+            log.exception("Document ingestion failed")
+            ingest_state.update(state="failed", error=str(exc), result=None)
+        finally:
+            ingest_lock.release()
+
+    ingest_state.update(state="running", error=None, result=None)
+    Thread(target=worker, daemon=True).start()
+    return {"state": "running"}
+
+
+@router.get("/ingest/status")
+def ingestion_status():
+    return dict(ingest_state)
 
 
 class AttendanceRequest(BaseModel):

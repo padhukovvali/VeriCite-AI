@@ -14,7 +14,9 @@ export default function Sources({ health, info, refresh }) {
     setError('');setMessage('');setBusy('upload')
     try {
       if (!file.name.toLowerCase().endsWith('.pdf')) throw new Error('Choose the original PDF file.')
-      const response=await fetch('/api/document/upload'+(replacing.current?'?replace=true':''),{method:'POST',headers:{'Content-Type':'application/pdf'},body:file})
+      const directBase=(import.meta.env.VITE_BACKEND_URL || '').replace(/\/$/,'')
+      const endpoint=directBase ? directBase+'/api/document/upload' : '/api/document/upload'
+      const response=await fetch(endpoint+(replacing.current?'?replace=true':''),{method:'POST',headers:{'Content-Type':'application/pdf'},body:file})
       const result=await response.json()
       if (!response.ok) throw new Error(result.detail || 'Upload failed.')
       setMessage('Original PDF added. Build the index to enable retrieval.')
@@ -23,8 +25,23 @@ export default function Sources({ health, info, refresh }) {
   }
   async function ingest() {
     setBusy('index');setMessage('');setError('')
-    try {const r=await api('/ingest',{});setMessage('Index built with '+r.chunks+' passages.');await refresh()}
-    catch(e){setError(e.message)} finally{setBusy('')}
+    try {
+      await api('/ingest',{})
+      setMessage('Indexing started. This can take several minutes for a scanned PDF.')
+      let elapsed=0
+      while (elapsed<20*60*1000) {
+        await new Promise(resolve=>setTimeout(resolve,5000))
+        elapsed+=5000
+        const state=await api('/ingest/status')
+        if (state.state==='complete') {
+          setMessage('Index built with '+state.result.chunks+' passages.')
+          await refresh()
+          break
+        }
+        if (state.state==='failed') throw new Error(state.error || 'Indexing failed. Check backend logs.')
+      }
+      throw new Error('Indexing is taking longer than expected. Check the backend health page and try again.')
+    } catch(e){setError(e.message)} finally{setBusy('')}
   }
   return <>
     <div className="page-intro"><div className="eyebrow"><span className="dot"/> SOURCE MANAGEMENT</div><h1>Source library</h1>
@@ -47,7 +64,7 @@ export default function Sources({ health, info, refresh }) {
         <div className="form-content"><div className="status-line">{health?.index_ready ? <CheckCircle2 size={18}/> : <CircleAlert size={18}/>}
           {health?.index_ready ? 'Index ready' : 'Index not ready'}</div>
           <p>Build the index after adding the PDF. The first run may download document and retrieval models.</p>
-          <button className="primary" disabled={!!busy || !health?.pdf_present} onClick={ingest}><Database size={16}/>{busy==='index' ? 'Building index…' : health?.index_ready ? 'Rebuild index' : 'Build index'}</button>
+          <button className="primary" disabled={!!busy || !health?.pdf_present} onClick={ingest}><Database size={16}/>{busy==='index' ? 'Indexing…' : health?.index_ready ? 'Rebuild index' : 'Build index'}</button>
         </div></section>
     </div>
     {message && <p className="notice" role="status">{message}</p>}{error && <p className="error" role="alert">{error}</p>}

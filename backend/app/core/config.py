@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BACKEND / ".env", extra="ignore")
     pdf_path: Path = BACKEND / "data" / "Problem 1 KLH_Document.pdf"
     storage_path: Path = BACKEND / "storage"
+    frontend_origin: str = ""
     llm_base_url: str = ""
     llm_model: str = ""
     llm_api_key: str = ""

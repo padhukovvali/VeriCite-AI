@@ -51,8 +51,18 @@ The attendance simulator compares a source extracted general threshold only. Exc
 See `docs/setup.md`, `docs/architecture.md` and `docs/evaluation.md` for details.
 
 
-## Vercel backend connection
 
-The Vercel project serves the React frontend and proxies `/api/*` requests. It requires a separately hosted FastAPI service. In Vercel Project Settings → Environment Variables, set `VERICITE_BACKEND_URL` to the public HTTPS base URL of that service, with no trailing slash, then redeploy. Without this value the page will show a backend connection setup message. A FastAPI process on your laptop cannot serve a public Vercel deployment.
+## Deploy the frontend and backend
 
-The backend service must have persistent storage mounted for its PDF and Chroma index. Set `PDF_PATH` and `STORAGE_PATH` to paths on that persistent disk. Upload the official source through Source Library and build the index there. Keep LLM credentials in the backend environment.
+Vercel hosts the React frontend. The FastAPI service needs a persistent disk for the uploaded PDF and Chroma index. Its dependencies also exceed Vercel's Python function bundle limit, so deploy the API as the Render web service described in render.yaml.
+
+1. In Render, create a new Blueprint and select this GitHub repository. Render reads render.yaml. The API needs a paid web service because persistent disks are not available on free services.
+2. Set FRONTEND_ORIGIN to https://vericite-ai-phi.vercel.app. Leave the LLM values empty to use local source excerpts, or configure your provider in Render. The app never sends PDF text to the LLM unless provider credentials are configured.
+3. Deploy the service and copy its HTTPS URL.
+4. In Vercel Project Settings → Environment Variables, set VERICITE_BACKEND_URL to the Render HTTPS URL. Also set VITE_BACKEND_URL to that same URL. The first variable connects API calls through the Vercel proxy. The second sends PDF uploads directly to Render because Vercel function requests have a default 4.5 MB body limit.
+5. Redeploy the Vercel frontend.
+6. Open Source Library, upload the original KLH Y25 B.Tech AI and Data Science academic regulations PDF, then build the index. Indexing runs as a background job and the page polls its status.
+
+The PDF currently in the local Desktop project was identified as a KLAZIZ course handout. Replace it with the original academic regulations before building the production index. The repository excludes PDFs, environment secrets, and generated indexes.
+
+After deployment, check https://YOUR-RENDER-URL/api/health. The response reports whether the PDF and index are available.
